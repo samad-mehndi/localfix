@@ -8,14 +8,42 @@ on:
 jobs:
   lint-typecheck-build-test:
     runs-on: ubuntu-latest
+    # @localfix/api's tests boot the real Nest app (Day 4's org isolation
+    # suite) against real Postgres/Redis, same as `pnpm dev` -- not mocks.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: localfix
+          POSTGRES_PASSWORD: localfix
+          POSTGRES_DB: localfix
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U localfix -d localfix"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://localfix:localfix@localhost:5432/localfix
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: github-actions-ci-jwt-secret-do-not-use-in-prod
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 11
 
       - name: Install Node
         uses: actions/setup-node@v4
@@ -28,6 +56,9 @@ jobs:
 
       - name: Generate Prisma client
         run: pnpm --filter @localfix/api run prisma:generate
+
+      - name: Run migrations
+        run: pnpm --filter @localfix/api run prisma:migrate:deploy
 
       - name: Lint
         run: pnpm turbo run lint
