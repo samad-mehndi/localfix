@@ -17,6 +17,9 @@ import { RolesGuard } from "./roles.guard";
   ],
   controllers: [AuthController],
   providers: [AuthService, RefreshTokenService, JwtGuard, RolesGuard],
-  exports: [JwtGuard, RolesGuard],
+  // JwtModule is re-exported alongside the guards -- JwtGuard depends on
+  // JwtService, so any module that imports AuthModule just to use JwtGuard
+  // needs that dependency resolvable too.
+  exports: [JwtModule, JwtGuard, RolesGuard],
 })
 export class AuthModule {}
