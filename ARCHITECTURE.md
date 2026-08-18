@@ -140,7 +140,9 @@ Shared tables, `organization_id` on every tenant-owned row.
 - Every Prisma query in org-scoped services MUST filter by that orgId.
   Convention: services receive orgId as an explicit first argument. No
   service method on tenant data exists without it.
-- Technicians see only orgs/tickets they're assigned to. Ops sees all.
+- Ops sees all. Technicians in v1 have unrestricted org access; OrgGuard
+  bypasses the membership check for platform roles. Tighten to
+  assignment-scoped access once ticket assignment exists (Day 5).
 
 ## 5. Auth Model
 

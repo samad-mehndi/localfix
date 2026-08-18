@@ -4,6 +4,7 @@ import { ENV } from "../config/env.constants";
 import type { Env } from "../config/env.schema";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
+import { OrgGuard } from "./guards/org.guard";
 import { JwtGuard } from "./jwt.guard";
 import { RefreshTokenService } from "./refresh-token.service";
 import { RolesGuard } from "./roles.guard";
@@ -16,10 +17,10 @@ import { RolesGuard } from "./roles.guard";
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, RefreshTokenService, JwtGuard, RolesGuard],
+  providers: [AuthService, RefreshTokenService, JwtGuard, RolesGuard, OrgGuard],
   // JwtModule is re-exported alongside the guards -- JwtGuard depends on
   // JwtService, so any module that imports AuthModule just to use JwtGuard
   // needs that dependency resolvable too.
-  exports: [JwtModule, JwtGuard, RolesGuard],
+  exports: [JwtModule, JwtGuard, RolesGuard, OrgGuard],
 })
 export class AuthModule {}

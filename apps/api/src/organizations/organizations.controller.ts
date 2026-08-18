@@ -11,6 +11,8 @@ import {
   Post,
   UseGuards,
 } from "@nestjs/common";
+import { CurrentOrgId } from "../auth/current-org-id.decorator";
+import { OrgGuard } from "../auth/guards/org.guard";
 import { Roles } from "../auth/roles.decorator";
 import { RolesGuard } from "../auth/roles.guard";
 import { JwtGuard } from "../auth/jwt.guard";
@@ -22,12 +24,15 @@ import { updateOrganizationSchema, type UpdateOrganizationDto } from "./dto/upda
 import { OrganizationsService } from "./organizations.service";
 import type { OrgMemberSummary, PublicOrganization } from "./organizations.types";
 
-// Every route below requires a valid JWT; mutations additionally require
-// the platform `admin` role, since that's the only affiliation we can
-// verify without per-org authorization. There is NO tenant scoping here --
-// any authenticated user can read any org or its member list. OrgGuard
-// (Day 4) is what will let an org's own owner manage it instead of
-// requiring platform admin for every mutation.
+// Every /orgs/:orgId route runs OrgGuard (ARCHITECTURE.md §4): it verifies
+// the caller has an org_memberships row for :orgId (or a platform role),
+// then attaches the verified orgId to the request -- read via
+// @CurrentOrgId() rather than @Param(), so services only ever see an
+// orgId OrgGuard has already vouched for. Member-mutating routes stack
+// RolesGuard('admin') on top, and rely on OrgGuard running first: a
+// non-admin from another org gets 404 from OrgGuard before RolesGuard's
+// 403 would even apply, so cross-tenant probing never distinguishes
+// "wrong org" from "wrong role."
 @Controller("orgs")
 @UseGuards(JwtGuard)
 export class OrganizationsController {
@@ -48,56 +53,55 @@ export class OrganizationsController {
     return this.organizations.list();
   }
 
-  @Get(":id")
-  getById(@Param("id", ParseUUIDPipe) id: string): Promise<PublicOrganization> {
-    return this.organizations.getById(id);
+  @Get(":orgId")
+  @UseGuards(OrgGuard)
+  getById(@CurrentOrgId() orgId: string): Promise<PublicOrganization> {
+    return this.organizations.getById(orgId);
   }
 
-  @Patch(":id")
-  @UseGuards(RolesGuard)
+  @Patch(":orgId")
+  @UseGuards(OrgGuard, RolesGuard)
   @Roles("admin")
   update(
-    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentOrgId() orgId: string,
     @Body(new ZodValidationPipe(updateOrganizationSchema)) body: UpdateOrganizationDto,
   ): Promise<PublicOrganization> {
-    return this.organizations.update(id, body);
+    return this.organizations.update(orgId, body);
   }
 
-  @Post(":id/members")
+  @Post(":orgId/members")
   @HttpCode(HttpStatus.CREATED)
-  @UseGuards(RolesGuard)
+  @UseGuards(OrgGuard, RolesGuard)
   @Roles("admin")
   addMember(
-    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentOrgId() orgId: string,
     @Body(new ZodValidationPipe(addMemberSchema)) body: AddMemberDto,
   ): Promise<OrgMemberSummary> {
-    return this.organizations.addMember(id, body);
+    return this.organizations.addMember(orgId, body);
   }
 
-  @Get(":id/members")
-  listMembers(@Param("id", ParseUUIDPipe) id: string): Promise<OrgMemberSummary[]> {
-    return this.organizations.listMembers(id);
+  @Get(":orgId/members")
+  @UseGuards(OrgGuard)
+  listMembers(@CurrentOrgId() orgId: string): Promise<OrgMemberSummary[]> {
+    return this.organizations.listMembers(orgId);
   }
 
-  @Patch(":id/members/:userId")
-  @UseGuards(RolesGuard)
+  @Patch(":orgId/members/:userId")
+  @UseGuards(OrgGuard, RolesGuard)
   @Roles("admin")
   updateMemberRole(
-    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentOrgId() orgId: string,
     @Param("userId", ParseUUIDPipe) userId: string,
     @Body(new ZodValidationPipe(updateMemberRoleSchema)) body: UpdateMemberRoleDto,
   ): Promise<OrgMemberSummary> {
-    return this.organizations.updateMemberRole(id, userId, body);
+    return this.organizations.updateMemberRole(orgId, userId, body);
   }
 
-  @Delete(":id/members/:userId")
+  @Delete(":orgId/members/:userId")
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(RolesGuard)
+  @UseGuards(OrgGuard, RolesGuard)
   @Roles("admin")
-  removeMember(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Param("userId", ParseUUIDPipe) userId: string,
-  ): Promise<void> {
-    return this.organizations.removeMember(id, userId);
+  removeMember(@CurrentOrgId() orgId: string, @Param("userId", ParseUUIDPipe) userId: string): Promise<void> {
+    return this.organizations.removeMember(orgId, userId);
   }
 }

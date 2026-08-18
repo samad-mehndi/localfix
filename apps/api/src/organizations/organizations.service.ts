@@ -28,16 +28,16 @@ export class OrganizationsService {
     return orgs.map(toPublicOrganization);
   }
 
-  async getById(id: string): Promise<PublicOrganization> {
-    const org = await this.findOrgOrThrow(id);
+  async getById(orgId: string): Promise<PublicOrganization> {
+    const org = await this.findOrgOrThrow(orgId);
     return toPublicOrganization(org);
   }
 
-  async update(id: string, dto: UpdateOrganizationDto): Promise<PublicOrganization> {
-    await this.findOrgOrThrow(id);
+  async update(orgId: string, dto: UpdateOrganizationDto): Promise<PublicOrganization> {
+    await this.findOrgOrThrow(orgId);
 
     try {
-      const org = await this.prisma.organization.update({ where: { id }, data: dto });
+      const org = await this.prisma.organization.update({ where: { id: orgId }, data: dto });
       return toPublicOrganization(org);
     } catch (error) {
       throw this.mapSlugConflict(error);
@@ -99,8 +99,8 @@ export class OrganizationsService {
     });
   }
 
-  private async findOrgOrThrow(id: string): Promise<Organization> {
-    const org = await this.prisma.organization.findUnique({ where: { id } });
+  private async findOrgOrThrow(orgId: string): Promise<Organization> {
+    const org = await this.prisma.organization.findUnique({ where: { id: orgId } });
     if (!org) {
       throw new NotFoundException("Organization not found");
     }
