@@ -1,13 +1,18 @@
 import "dotenv/config";
 import "reflect-metadata";
+import cookieParser from "cookie-parser";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 import { ENV } from "./config/env.constants";
 import type { Env } from "./config/env.schema";
+import { ProblemDetailsFilter } from "./common/filters/problem-details.filter";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const env = app.get<Env>(ENV);
+
+  app.use(cookieParser());
+  app.useGlobalFilters(new ProblemDetailsFilter());
 
   await app.listen(env.PORT);
   console.log(`LocalFix API listening on port ${env.PORT}`);

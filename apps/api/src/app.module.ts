@@ -3,8 +3,9 @@ import { EnvModule } from "./config/env.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { RedisModule } from "./redis/redis.module";
 import { HealthModule } from "./health/health.module";
+import { AuthModule } from "./auth/auth.module";
 
 @Module({
-  imports: [EnvModule, PrismaModule, RedisModule, HealthModule],
+  imports: [EnvModule, PrismaModule, RedisModule, HealthModule, AuthModule],
 })
 export class AppModule {}

@@ -6,7 +6,7 @@ on:
   pull_request:
 
 jobs:
-  lint-typecheck-build:
+  lint-typecheck-build-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -37,3 +37,6 @@ jobs:
 
       - name: Build
         run: pnpm turbo run build
+
+      - name: Test
+        run: pnpm turbo run test
