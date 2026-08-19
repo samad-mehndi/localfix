@@ -5,8 +5,19 @@ import { RedisModule } from "./redis/redis.module";
 import { HealthModule } from "./health/health.module";
 import { AuthModule } from "./auth/auth.module";
 import { OrganizationsModule } from "./organizations/organizations.module";
+import { S3Module } from "./storage/s3.module";
+import { TicketsModule } from "./tickets/tickets.module";
 
 @Module({
-  imports: [EnvModule, PrismaModule, RedisModule, HealthModule, AuthModule, OrganizationsModule],
+  imports: [
+    EnvModule,
+    PrismaModule,
+    RedisModule,
+    S3Module,
+    HealthModule,
+    AuthModule,
+    OrganizationsModule,
+    TicketsModule,
+  ],
 })
 export class AppModule {}

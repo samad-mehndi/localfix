@@ -38,9 +38,37 @@ jobs:
       DATABASE_URL: postgresql://localfix:localfix@localhost:5432/localfix
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: github-actions-ci-jwt-secret-do-not-use-in-prod
+      S3_ENDPOINT: http://localhost:9000
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: localfix
+      S3_SECRET_ACCESS_KEY: localfix-minio
+      S3_BUCKET: localfix-attachments
+      S3_FORCE_PATH_STYLE: "true"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # MinIO isn't a `services:` container: GitHub Actions doesn't let a
+      # service override its image's default command, and the plain
+      # minio/minio image needs `server /data` to actually start a server
+      # (bare `minio` just prints help and exits 0) -- verified locally.
+      # Run it by hand instead, using the exact command docker-compose.yml
+      # uses.
+      - name: Start MinIO
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=localfix -e MINIO_ROOT_PASSWORD=localfix-minio \
+            minio/minio:latest server /data
+          for i in $(seq 1 20); do
+            if curl -sf http://localhost:9000/minio/health/live > /dev/null; then
+              echo "MinIO is up"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MinIO did not become healthy in time" >&2
+          docker logs minio
+          exit 1
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
