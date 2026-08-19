@@ -30,6 +30,20 @@ export interface DeviceSummary {
   status: DeviceStatus;
 }
 
+export interface Device {
+  id: string;
+  organizationId: string;
+  name: string;
+  category: DeviceCategory;
+  hostname: string | null;
+  os: string | null;
+  ipAddress: string | null;
+  status: DeviceStatus;
+  agentVersion: string | null;
+  lastHeartbeatAt: string | null;
+  createdAt: string;
+}
+
 export interface PublicTicket {
   id: string;
   organizationId: string;

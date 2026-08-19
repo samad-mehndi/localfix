@@ -1,12 +1,18 @@
-import { Controller, Get, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, UseGuards } from "@nestjs/common";
 import { CurrentOrgId } from "../auth/current-org-id.decorator";
 import { OrgGuard } from "../auth/guards/org.guard";
+import { OrgOwnerGuard } from "../auth/guards/org-owner.guard";
 import { JwtGuard } from "../auth/jwt.guard";
+import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
+import { createDeviceSchema, type CreateDeviceDto } from "./dto/create-device.schema";
+import { updateDeviceSchema, type UpdateDeviceDto } from "./dto/update-device.schema";
 import { DevicesService } from "./devices.service";
-import type { DeviceSummary } from "./devices.types";
+import type { DeviceSummary, PublicDevice } from "./devices.types";
 
-// List-only, for the ticket-creation device picker (Day 6). Full asset
-// management is Day 7/8.
+// Every route has :orgId in its path, so OrgGuard runs for the whole
+// controller (same reasoning as TicketsController). Create/update/delete
+// additionally stack OrgOwnerGuard -- reads are open to any org member
+// or platform staff, mutations are owner (or admin) only.
 @Controller("orgs/:orgId/devices")
 @UseGuards(JwtGuard, OrgGuard)
 export class DevicesController {
@@ -15,5 +21,40 @@ export class DevicesController {
   @Get()
   list(@CurrentOrgId() orgId: string): Promise<DeviceSummary[]> {
     return this.devices.list(orgId);
+  }
+
+  @Get(":deviceId")
+  getDetail(
+    @CurrentOrgId() orgId: string,
+    @Param("deviceId", ParseUUIDPipe) deviceId: string,
+  ): Promise<PublicDevice> {
+    return this.devices.getDetail(orgId, deviceId);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(OrgOwnerGuard)
+  create(
+    @CurrentOrgId() orgId: string,
+    @Body(new ZodValidationPipe(createDeviceSchema)) body: CreateDeviceDto,
+  ): Promise<PublicDevice> {
+    return this.devices.create(orgId, body);
+  }
+
+  @Patch(":deviceId")
+  @UseGuards(OrgOwnerGuard)
+  update(
+    @CurrentOrgId() orgId: string,
+    @Param("deviceId", ParseUUIDPipe) deviceId: string,
+    @Body(new ZodValidationPipe(updateDeviceSchema)) body: UpdateDeviceDto,
+  ): Promise<PublicDevice> {
+    return this.devices.update(orgId, deviceId, body);
+  }
+
+  @Delete(":deviceId")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(OrgOwnerGuard)
+  remove(@CurrentOrgId() orgId: string, @Param("deviceId", ParseUUIDPipe) deviceId: string): Promise<void> {
+    return this.devices.remove(orgId, deviceId);
   }
 }
