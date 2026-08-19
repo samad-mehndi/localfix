@@ -111,4 +111,13 @@ export class TicketsController {
   ): Promise<AttachmentSummary> {
     return this.tickets.confirmAttachment(orgId, ticketId, user.userId, body);
   }
+
+  @Get(":ticketId/attachments/:attachmentId/download")
+  getAttachmentDownloadUrl(
+    @CurrentOrgId() orgId: string,
+    @Param("ticketId", ParseUUIDPipe) ticketId: string,
+    @Param("attachmentId", ParseUUIDPipe) attachmentId: string,
+  ): Promise<{ url: string }> {
+    return this.tickets.getAttachmentDownloadUrl(orgId, ticketId, attachmentId);
+  }
 }

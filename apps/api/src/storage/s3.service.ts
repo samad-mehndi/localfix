@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
-import { CreateBucketCommand, HeadBucketCommand, HeadObjectCommand, NotFound, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  CreateBucketCommand,
+  GetObjectCommand,
+  HeadBucketCommand,
+  HeadObjectCommand,
+  NotFound,
+  PutObjectCommand,
+} from "@aws-sdk/client-s3";
 import type { S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ENV } from "../config/env.constants";
@@ -8,6 +15,7 @@ import type { Env } from "../config/env.schema";
 import { S3_CLIENT } from "./s3.constants";
 
 const PRESIGNED_UPLOAD_TTL_SECONDS = 5 * 60;
+const PRESIGNED_DOWNLOAD_TTL_SECONDS = 5 * 60;
 
 export interface UploadedObjectInfo {
   sizeBytes: number;
@@ -48,6 +56,11 @@ export class S3Service implements OnModuleInit {
   async createPresignedUploadUrl(key: string): Promise<string> {
     const command = new PutObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key });
     return getSignedUrl(this.client, command, { expiresIn: PRESIGNED_UPLOAD_TTL_SECONDS });
+  }
+
+  async createPresignedDownloadUrl(key: string): Promise<string> {
+    const command = new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key });
+    return getSignedUrl(this.client, command, { expiresIn: PRESIGNED_DOWNLOAD_TTL_SECONDS });
   }
 
   // Confirm step reads the object's REAL size/content-type back from

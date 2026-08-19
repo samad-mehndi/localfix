@@ -19,7 +19,7 @@ import { RateLimit } from "../common/rate-limit/rate-limit.decorator";
 import { RateLimitGuard } from "../common/rate-limit/rate-limit.guard";
 import { AuthService } from "./auth.service";
 import { REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH, REFRESH_TOKEN_TTL_DAYS } from "./auth.constants";
-import type { PublicUser } from "./auth.types";
+import type { MyOrganization, PublicUser } from "./auth.types";
 import { CurrentUser } from "./current-user.decorator";
 import { loginSchema, type LoginDto } from "./dto/login.schema";
 import { registerSchema, type RegisterDto } from "./dto/register.schema";
@@ -90,6 +90,15 @@ export class AuthController {
   @RateLimit({ name: "auth-me-ip", limit: 60, windowSeconds: 60, keyBy: "ip" })
   async me(@CurrentUser() user: AuthenticatedUser): Promise<PublicUser> {
     return this.authService.me(user.userId);
+  }
+
+  // What the web app's org switcher and /app/:orgSlug resolution are
+  // built from -- see MyOrganization.
+  @Get("me/organizations")
+  @UseGuards(JwtGuard)
+  @RateLimit({ name: "auth-me-ip", limit: 60, windowSeconds: 60, keyBy: "ip" })
+  async myOrganizations(@CurrentUser() user: AuthenticatedUser): Promise<MyOrganization[]> {
+    return this.authService.myOrganizations(user.userId);
   }
 
   private readRefreshCookie(req: Request): string {

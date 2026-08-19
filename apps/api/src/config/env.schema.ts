@@ -6,6 +6,10 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().url(),
   REDIS_URL: z.string().url(),
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
+  // The web app's origin, for CORS. The refresh cookie is credentialed, so
+  // this can't be a wildcard -- browsers reject Access-Control-Allow-Origin:
+  // * combined with credentials.
+  WEB_ORIGIN: z.string().url().default("http://localhost:3000"),
   // S3-compatible object storage for ticket attachments. MinIO locally,
   // real S3 in v1.1 -- same client code either way, only these change.
   S3_ENDPOINT: z.string().url(),

@@ -228,6 +228,18 @@ export class TicketsService {
     return toAttachmentSummary(attachment);
   }
 
+  async getAttachmentDownloadUrl(orgId: string, ticketId: string, attachmentId: string): Promise<{ url: string }> {
+    await this.findOrgTicketOrThrow(orgId, ticketId);
+
+    const attachment = await this.prisma.attachment.findUnique({ where: { id: attachmentId } });
+    if (!attachment || attachment.ticketId !== ticketId) {
+      throw new NotFoundException("Attachment not found");
+    }
+
+    const url = await this.s3.createPresignedDownloadUrl(attachment.s3Key);
+    return { url };
+  }
+
   private async findOrgTicketOrThrow(orgId: string, ticketId: string): Promise<Ticket> {
     const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId } });
     if (!ticket || ticket.organizationId !== orgId) {

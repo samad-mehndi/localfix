@@ -13,6 +13,9 @@ async function bootstrap() {
 
   app.use(cookieParser());
   app.useGlobalFilters(new ProblemDetailsFilter());
+  // credentials: true + an explicit origin (not "*") -- the refresh
+  // cookie only makes it across the browser's CORS check this way.
+  app.enableCors({ origin: env.WEB_ORIGIN, credentials: true });
 
   await app.listen(env.PORT);
   console.log(`LocalFix API listening on port ${env.PORT}`);

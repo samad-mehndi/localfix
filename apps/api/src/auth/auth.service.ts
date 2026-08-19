@@ -4,7 +4,7 @@ import { JwtService } from "@nestjs/jwt";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ACCESS_TOKEN_TTL } from "./auth.constants";
-import type { AccessTokenPayload, PublicUser } from "./auth.types";
+import type { AccessTokenPayload, MyOrganization, PublicUser } from "./auth.types";
 import { toPublicUser } from "./auth.types";
 import type { LoginDto } from "./dto/login.schema";
 import type { RegisterDto } from "./dto/register.schema";
@@ -91,6 +91,20 @@ export class AuthService {
       throw new UnauthorizedException();
     }
     return toPublicUser(user);
+  }
+
+  async myOrganizations(userId: string): Promise<MyOrganization[]> {
+    const memberships = await this.prisma.orgMembership.findMany({
+      where: { userId },
+      include: { organization: true },
+      orderBy: { createdAt: "asc" },
+    });
+    return memberships.map((membership) => ({
+      id: membership.organization.id,
+      name: membership.organization.name,
+      slug: membership.organization.slug,
+      role: membership.role,
+    }));
   }
 
   private signAccessToken(userId: string, platformRole: AccessTokenPayload["platformRole"]): Promise<string> {
