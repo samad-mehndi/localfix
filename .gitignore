@@ -33,3 +33,7 @@ pnpm-debug.log*
 
 # Go
 agent/bin/
+
+# Planning docs (local-only)
+/ARCHITECTURE.md
+/ROADMAP.md
