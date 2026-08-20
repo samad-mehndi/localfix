@@ -49,6 +49,21 @@ export class RateLimitGuard implements CanActivate {
       const email = typeof request.body?.email === "string" ? request.body.email.toLowerCase() : "unknown";
       return `${ip}:${email}`;
     }
+    if (rule.keyBy === "apiKey") {
+      // Keyed on the raw presented credential, not a resolved device id --
+      // this guard runs BEFORE key verification on /ingest/* (see
+      // IngestController), so an invalid/guessed key still gets its own
+      // bucket instead of bypassing rate limiting entirely.
+      return this.extractBearerToken(request) ?? `${ip}:no-key`;
+    }
     return ip;
+  }
+
+  private extractBearerToken(request: Request): string | undefined {
+    const header = request.headers.authorization;
+    if (!header?.startsWith("Bearer ")) {
+      return undefined;
+    }
+    return header.slice("Bearer ".length).trim() || undefined;
   }
 }

@@ -4,6 +4,7 @@ import { OrgGuard } from "../auth/guards/org.guard";
 import { OrgOwnerGuard } from "../auth/guards/org-owner.guard";
 import { JwtGuard } from "../auth/jwt.guard";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
+import { DeviceApiKeysService, type IssuedDeviceApiKey } from "./device-api-keys.service";
 import { createDeviceSchema, type CreateDeviceDto } from "./dto/create-device.schema";
 import { updateDeviceSchema, type UpdateDeviceDto } from "./dto/update-device.schema";
 import { DevicesService } from "./devices.service";
@@ -16,7 +17,10 @@ import type { DeviceSummary, PublicDevice } from "./devices.types";
 @Controller("orgs/:orgId/devices")
 @UseGuards(JwtGuard, OrgGuard)
 export class DevicesController {
-  constructor(private readonly devices: DevicesService) {}
+  constructor(
+    private readonly devices: DevicesService,
+    private readonly apiKeys: DeviceApiKeysService,
+  ) {}
 
   @Get()
   list(@CurrentOrgId() orgId: string): Promise<DeviceSummary[]> {
@@ -56,5 +60,24 @@ export class DevicesController {
   @UseGuards(OrgOwnerGuard)
   remove(@CurrentOrgId() orgId: string, @Param("deviceId", ParseUUIDPipe) deviceId: string): Promise<void> {
     return this.devices.remove(orgId, deviceId);
+  }
+
+  // Issuing again while a key is live rotates it -- see
+  // DeviceApiKeysService.issue.
+  @Post(":deviceId/api-key")
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(OrgOwnerGuard)
+  issueApiKey(
+    @CurrentOrgId() orgId: string,
+    @Param("deviceId", ParseUUIDPipe) deviceId: string,
+  ): Promise<IssuedDeviceApiKey> {
+    return this.apiKeys.issue(orgId, deviceId);
+  }
+
+  @Delete(":deviceId/api-key")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(OrgOwnerGuard)
+  revokeApiKey(@CurrentOrgId() orgId: string, @Param("deviceId", ParseUUIDPipe) deviceId: string): Promise<void> {
+    return this.apiKeys.revoke(orgId, deviceId);
   }
 }

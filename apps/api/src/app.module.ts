@@ -5,6 +5,7 @@ import { RedisModule } from "./redis/redis.module";
 import { HealthModule } from "./health/health.module";
 import { AuthModule } from "./auth/auth.module";
 import { DevicesModule } from "./devices/devices.module";
+import { IngestModule } from "./ingest/ingest.module";
 import { OrganizationsModule } from "./organizations/organizations.module";
 import { S3Module } from "./storage/s3.module";
 import { TicketsModule } from "./tickets/tickets.module";
@@ -20,6 +21,7 @@ import { TicketsModule } from "./tickets/tickets.module";
     OrganizationsModule,
     DevicesModule,
     TicketsModule,
+    IngestModule,
   ],
 })
 export class AppModule {}

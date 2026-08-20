@@ -3,5 +3,5 @@ export interface RateLimitRule {
   name: string;
   limit: number;
   windowSeconds: number;
-  keyBy: "ip" | "ip+email";
+  keyBy: "ip" | "ip+email" | "apiKey";
 }

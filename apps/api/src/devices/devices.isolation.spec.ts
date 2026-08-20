@@ -119,6 +119,16 @@ describe("Device isolation", () => {
       method: "delete",
       path: () => `/orgs/${orgBId}/devices/${arbitraryDeviceId}`,
     },
+    {
+      name: "POST /orgs/:orgId/devices/:deviceId/api-key",
+      method: "post",
+      path: () => `/orgs/${orgBId}/devices/${arbitraryDeviceId}/api-key`,
+    },
+    {
+      name: "DELETE /orgs/:orgId/devices/:deviceId/api-key",
+      method: "delete",
+      path: () => `/orgs/${orgBId}/devices/${arbitraryDeviceId}/api-key`,
+    },
   ];
 
   for (const route of deviceScopedRoutes) {
