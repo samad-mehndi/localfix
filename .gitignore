@@ -33,6 +33,7 @@ pnpm-debug.log*
 
 # Go
 agent/bin/
+agent/config.json
 
 # Planning docs (local-only)
 /ARCHITECTURE.md
