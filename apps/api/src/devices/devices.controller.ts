@@ -5,6 +5,7 @@ import { OrgOwnerGuard } from "../auth/guards/org-owner.guard";
 import { JwtGuard } from "../auth/jwt.guard";
 import { ZodValidationPipe } from "../common/pipes/zod-validation.pipe";
 import { DeviceApiKeysService, type IssuedDeviceApiKey } from "./device-api-keys.service";
+import { DeviceMetricsService, type MetricSeriesPoint } from "./device-metrics.service";
 import { createDeviceSchema, type CreateDeviceDto } from "./dto/create-device.schema";
 import { updateDeviceSchema, type UpdateDeviceDto } from "./dto/update-device.schema";
 import { DevicesService } from "./devices.service";
@@ -20,6 +21,7 @@ export class DevicesController {
   constructor(
     private readonly devices: DevicesService,
     private readonly apiKeys: DeviceApiKeysService,
+    private readonly deviceMetrics: DeviceMetricsService,
   ) {}
 
   @Get()
@@ -79,5 +81,16 @@ export class DevicesController {
   @UseGuards(OrgOwnerGuard)
   revokeApiKey(@CurrentOrgId() orgId: string, @Param("deviceId", ParseUUIDPipe) deviceId: string): Promise<void> {
     return this.apiKeys.revoke(orgId, deviceId);
+  }
+
+  // 96 points (15-min buckets over a fixed 24h window), not raw
+  // heartbeat rows -- see DeviceMetricsService. Read-only, so no
+  // OrgOwnerGuard: same access as device detail.
+  @Get(":deviceId/metrics/series")
+  getMetricSeries(
+    @CurrentOrgId() orgId: string,
+    @Param("deviceId", ParseUUIDPipe) deviceId: string,
+  ): Promise<MetricSeriesPoint[]> {
+    return this.deviceMetrics.getSeries(orgId, deviceId);
   }
 }

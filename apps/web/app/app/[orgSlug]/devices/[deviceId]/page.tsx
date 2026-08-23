@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { CATEGORY_LABELS } from "@/components/devices/device-category";
+import { DeviceMetricsCharts } from "@/components/devices/device-metrics-charts";
 import { DeviceStatusBadge } from "@/components/devices/device-status-badge";
 import { TicketList } from "@/components/tickets/ticket-list";
 import { Button } from "@/components/ui/button";
@@ -106,19 +107,7 @@ export default function DeviceDetailPage({ params }: { params: Promise<{ deviceI
         </CardContent>
       </Card>
 
-      {/* Day 10: recharts of cpu/mem/disk/latency over the last 24h,
-          once the ingest pipeline (Day 8) and agent (Day 9) exist. */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Metrics</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Live CPU, memory, disk, and latency charts will appear here once the monitoring agent is reporting
-            (Day 10).
-          </p>
-        </CardContent>
-      </Card>
+      <DeviceMetricsCharts orgId={org.id} deviceId={device.id} />
 
       {/* Day 13: org-scoped alert_rules CRUD (platform defaults + org
           overrides per metric) for this device. */}

@@ -44,6 +44,13 @@ export interface Device {
   createdAt: string;
 }
 
+export interface MetricSeriesPoint {
+  bucketStart: string;
+  cpuPct: number | null;
+  memPct: number | null;
+  diskPct: number | null;
+}
+
 export interface PublicTicket {
   id: string;
   organizationId: string;

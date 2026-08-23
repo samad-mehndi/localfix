@@ -1,6 +1,6 @@
 import type { DeviceCategory } from "@localfix/shared";
 import { apiFetch } from "./client";
-import type { Device, DeviceSummary } from "./types";
+import type { Device, DeviceSummary, MetricSeriesPoint } from "./types";
 
 export function listDevices(orgId: string): Promise<DeviceSummary[]> {
   return apiFetch<DeviceSummary[]>(`/orgs/${orgId}/devices`);
@@ -37,4 +37,10 @@ export function updateDevice(orgId: string, deviceId: string, input: DeviceUpdat
 
 export function deleteDevice(orgId: string, deviceId: string): Promise<void> {
   return apiFetch<void>(`/orgs/${orgId}/devices/${deviceId}`, { method: "DELETE" });
+}
+
+// 96-ish 15-minute buckets over a fixed last-24h window, aggregated
+// server-side -- see DeviceMetricsService.
+export function getDeviceMetricSeries(orgId: string, deviceId: string): Promise<MetricSeriesPoint[]> {
+  return apiFetch<MetricSeriesPoint[]>(`/orgs/${orgId}/devices/${deviceId}/metrics/series`);
 }
