@@ -9,6 +9,7 @@ import { IngestModule } from "./ingest/ingest.module";
 import { OrganizationsModule } from "./organizations/organizations.module";
 import { S3Module } from "./storage/s3.module";
 import { TicketsModule } from "./tickets/tickets.module";
+import { WsModule } from "./ws/ws.module";
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { TicketsModule } from "./tickets/tickets.module";
     S3Module,
     HealthModule,
     AuthModule,
+    WsModule,
     OrganizationsModule,
     DevicesModule,
     TicketsModule,

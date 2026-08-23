@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Device, DeviceStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import { RealtimeGateway } from "../ws/realtime.gateway";
 import type { HeartbeatDto } from "./dto/heartbeat.schema";
 
 export interface HeartbeatResult {
@@ -10,7 +11,10 @@ export interface HeartbeatResult {
 
 @Injectable()
 export class IngestService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly realtime: RealtimeGateway,
+  ) {}
 
   async handleHeartbeat(device: Device, dto: HeartbeatDto): Promise<HeartbeatResult> {
     const receivedAt = new Date();
@@ -46,6 +50,17 @@ export class IngestService {
         },
       });
     });
+
+    // Publish only on an actual transition, not every heartbeat -- a
+    // device that's already online has nothing new to tell subscribers.
+    if (updated.status !== device.status) {
+      this.realtime.emitDeviceStatusChanged(device.organizationId, {
+        deviceId: device.id,
+        status: updated.status,
+        previousStatus: device.status,
+        lastHeartbeatAt: receivedAt.toISOString(),
+      });
+    }
 
     return { status: updated.status, receivedAt };
   }

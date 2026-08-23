@@ -3,7 +3,7 @@
 import { Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { use, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { CATEGORY_LABELS } from "@/components/devices/device-category";
 import { DeviceMetricsCharts } from "@/components/devices/device-metrics-charts";
 import { DeviceStatusBadge } from "@/components/devices/device-status-badge";
@@ -15,6 +15,8 @@ import { ApiError } from "@/lib/api/errors";
 import { deleteDevice, getDevice } from "@/lib/api/devices";
 import { listTickets } from "@/lib/api/tickets";
 import type { Device, PublicTicket } from "@/lib/api/types";
+import { useDeviceStatusUpdates } from "@/lib/ws/use-device-status";
+import type { DeviceStatusChangedEvent } from "@/lib/ws/types";
 import { useCurrentOrg } from "../../org-context";
 
 export default function DeviceDetailPage({ params }: { params: Promise<{ deviceId: string }> }) {
@@ -42,6 +44,17 @@ export default function DeviceDetailPage({ params }: { params: Promise<{ deviceI
       cancelled = true;
     };
   }, [org.id, deviceId]);
+
+  const handleStatusChanged = useCallback(
+    (event: DeviceStatusChangedEvent) => {
+      if (event.deviceId !== deviceId) return;
+      setDevice((current) =>
+        current ? { ...current, status: event.status, lastHeartbeatAt: event.lastHeartbeatAt } : current,
+      );
+    },
+    [deviceId],
+  );
+  useDeviceStatusUpdates(handleStatusChanged);
 
   async function handleDelete() {
     if (!window.confirm("Delete this device? This cannot be undone.")) {

@@ -14,6 +14,8 @@ import { listDevices } from "@/lib/api/devices";
 import { ApiError } from "@/lib/api/errors";
 import { addComment, getAttachmentDownloadUrl, getTicket, updateTicketStatus } from "@/lib/api/tickets";
 import type { DeviceSummary, TicketDetail } from "@/lib/api/types";
+import { useTicketUpdates } from "@/lib/ws/use-ticket-updates";
+import type { TicketUpdatedEvent } from "@/lib/ws/types";
 import { useCurrentOrg } from "../../org-context";
 
 export default function TicketDetailPage({ params }: { params: Promise<{ ticketId: string }> }) {
@@ -43,6 +45,19 @@ export default function TicketDetailPage({ params }: { params: Promise<{ ticketI
       cancelled = true;
     };
   }, [org.id, ticketId]);
+
+  // Reload rather than merge the pushed fields in place: the event carries
+  // only the ticket row, not its events/attachments, and a status change
+  // from someone else is exactly the case where the timeline is stale too.
+  const handleTicketUpdated = useCallback(
+    (event: TicketUpdatedEvent) => {
+      if (event.id === ticketId) {
+        void reload();
+      }
+    },
+    [ticketId, reload],
+  );
+  useTicketUpdates(handleTicketUpdated);
 
   async function handleComment(text: string) {
     await addComment(org.id, ticketId, text);

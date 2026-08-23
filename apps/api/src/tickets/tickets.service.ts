@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, NotFoundException } 
 import type { EventType, OrgRole, Prisma, Ticket } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { S3Service } from "../storage/s3.service";
+import { RealtimeGateway } from "../ws/realtime.gateway";
 import type { AuthenticatedUser } from "../common/types/authenticated-user";
 import type { AddCommentDto } from "./dto/add-comment.schema";
 import type { AssignTicketDto } from "./dto/assign-ticket.schema";
@@ -31,6 +32,7 @@ export class TicketsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly s3: S3Service,
+    private readonly realtime: RealtimeGateway,
   ) {}
 
   async create(orgId: string, userId: string, dto: CreateTicketDto): Promise<PublicTicket> {
@@ -57,7 +59,9 @@ export class TicketsService {
       return created;
     });
 
-    return toPublicTicket(ticket);
+    const publicTicket = toPublicTicket(ticket);
+    this.realtime.emitTicketUpdated(orgId, publicTicket);
+    return publicTicket;
   }
 
   async list(orgId: string, filters: ListTicketsQueryDto): Promise<PublicTicket[]> {
@@ -130,7 +134,9 @@ export class TicketsService {
       return ticketRow;
     });
 
-    return toPublicTicket(updated);
+    const publicTicket = toPublicTicket(updated);
+    this.realtime.emitTicketUpdated(orgId, publicTicket);
+    return publicTicket;
   }
 
   async assign(orgId: string, ticketId: string, callerId: string, dto: AssignTicketDto): Promise<PublicTicket> {
@@ -164,7 +170,9 @@ export class TicketsService {
       return ticketRow;
     });
 
-    return toPublicTicket(updated);
+    const publicTicket = toPublicTicket(updated);
+    this.realtime.emitTicketUpdated(orgId, publicTicket);
+    return publicTicket;
   }
 
   async addComment(orgId: string, ticketId: string, userId: string, dto: AddCommentDto): Promise<TicketEventSummary> {

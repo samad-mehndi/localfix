@@ -5,6 +5,7 @@ import { use, useEffect, type ReactNode } from "react";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { useAuth } from "@/lib/auth/auth-context";
+import { useOrgRoom } from "@/lib/ws/use-org-room";
 import { CurrentOrgProvider } from "./org-context";
 
 export default function OrgLayout({
@@ -24,6 +25,11 @@ export default function OrgLayout({
     }
   }, [status, router]);
 
+  // Called unconditionally (rules of hooks) -- org may not be resolved
+  // yet on the first render, useOrgRoom no-ops on an undefined id.
+  const org = organizations.find((candidate) => candidate.slug === orgSlug);
+  useOrgRoom(org?.id);
+
   if (status === "loading") {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -36,12 +42,12 @@ export default function OrgLayout({
     return null;
   }
 
-  // Resolved from the user's own memberships (see /auth/me/organizations)
-  // -- not an API call keyed on the slug, since the API itself only knows
-  // orgs by id. A slug with no match is either a typo or an org this user
-  // isn't a member of; both look the same from here, deliberately (see
-  // OrgGuard's own 404-not-403 reasoning in ARCHITECTURE.md §4).
-  const org = organizations.find((candidate) => candidate.slug === orgSlug);
+  // org resolved above, from the user's own memberships (see
+  // /auth/me/organizations) -- not an API call keyed on the slug, since
+  // the API itself only knows orgs by id. A slug with no match is either
+  // a typo or an org this user isn't a member of; both look the same
+  // from here, deliberately (see OrgGuard's own 404-not-403 reasoning in
+  // ARCHITECTURE.md §4).
   if (!org) {
     return (
       <div className="flex min-h-screen items-center justify-center p-4 text-center">

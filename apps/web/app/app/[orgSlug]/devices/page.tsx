@@ -4,13 +4,15 @@ import { DEVICE_CATEGORIES } from "@localfix/shared";
 import type { DeviceCategory } from "@localfix/shared";
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CATEGORY_ICONS, CATEGORY_LABELS } from "@/components/devices/device-category";
 import { DeviceStatusBadge } from "@/components/devices/device-status-badge";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/errors";
 import { listDevices } from "@/lib/api/devices";
 import type { DeviceSummary } from "@/lib/api/types";
+import { useDeviceStatusUpdates } from "@/lib/ws/use-device-status";
+import type { DeviceStatusChangedEvent } from "@/lib/ws/types";
 import { useCurrentOrg } from "../org-context";
 
 // Grouped by category to match the asset-tree layout from the project
@@ -34,6 +36,13 @@ export default function DevicesPage() {
       cancelled = true;
     };
   }, [org.id]);
+
+  const handleStatusChanged = useCallback((event: DeviceStatusChangedEvent) => {
+    setDevices((current) =>
+      current?.map((device) => (device.id === event.deviceId ? { ...device, status: event.status } : device)) ?? current,
+    );
+  }, []);
+  useDeviceStatusUpdates(handleStatusChanged);
 
   return (
     <div className="flex flex-col gap-6">

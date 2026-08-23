@@ -3,7 +3,7 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import type { TicketPriority, TicketStatus } from "@localfix/shared";
 import { Button } from "@/components/ui/button";
 import { TicketFilters } from "@/components/tickets/ticket-filters";
@@ -11,6 +11,8 @@ import { TicketList } from "@/components/tickets/ticket-list";
 import { ApiError } from "@/lib/api/errors";
 import { listTickets } from "@/lib/api/tickets";
 import type { PublicTicket } from "@/lib/api/types";
+import { useTicketUpdates } from "@/lib/ws/use-ticket-updates";
+import type { TicketUpdatedEvent } from "@/lib/ws/types";
 import { useCurrentOrg } from "../org-context";
 
 function TicketsPageContent() {
@@ -37,6 +39,27 @@ function TicketsPageContent() {
       cancelled = true;
     };
   }, [org.id, status, priority]);
+
+  const handleTicketUpdated = useCallback(
+    (event: TicketUpdatedEvent) => {
+      setTickets((current) => {
+        if (current === null) return current;
+
+        const exists = current.some((ticket) => ticket.id === event.id);
+        if (exists) {
+          return current.map((ticket) => (ticket.id === event.id ? event : ticket));
+        }
+
+        // A brand-new ticket (just created) -- only splice it into the
+        // list if it actually matches the active filters, otherwise a
+        // filtered view would show a ticket that shouldn't be there.
+        const matchesFilters = (!status || event.status === status) && (!priority || event.priority === priority);
+        return matchesFilters ? [event, ...current] : current;
+      });
+    },
+    [status, priority],
+  );
+  useTicketUpdates(handleTicketUpdated);
 
   return (
     <div className="flex flex-col gap-4">
