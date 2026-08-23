@@ -36,3 +36,21 @@ export const DEFAULT_JOB_OPTIONS: JobsOptions = {
   backoff: { type: "exponential", delay: 2_000 },
   removeOnComplete: { count: 500, age: 24 * 60 * 60 },
 };
+
+// evaluate-alerts uses jobId = deviceId (ARCHITECTURE.md §3.2/§6) so a
+// burst of near-simultaneous heartbeats for the same device collapses to
+// one queued evaluation. That dedup is keyed on the jobId still being
+// "occupied" in Redis -- BullMQ silently no-ops an add() under a jobId
+// that belongs to a job it still has a record of, completed or not. With
+// DEFAULT_JOB_OPTIONS' bounded-but-retained removeOnComplete, a
+// completed job keeps its ID reserved for up to 24h/500 jobs, which
+// would have meant "dedupe bursts" instead permanently disabled
+// evaluation for a device after its very first heartbeat (confirmed:
+// only 1 of 5 heartbeats 1s apart produced a completed job). Removing
+// the job immediately on completion frees the ID for the next heartbeat
+// while still deduping anything that arrives while the prior job is
+// still waiting/active.
+export const EVALUATE_ALERTS_JOB_OPTIONS: JobsOptions = {
+  ...DEFAULT_JOB_OPTIONS,
+  removeOnComplete: true,
+};

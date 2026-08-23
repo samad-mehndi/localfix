@@ -1,11 +1,13 @@
 // Translated from /localfix-schema.sql. Keep the two files in sync.
 //
-// Four partial/filtered indexes from the source SQL cannot be expressed in
+// Six partial/filtered indexes from the source SQL cannot be expressed in
 // the Prisma schema DSL (no WHERE-clause support on @@index/@@unique):
-//   - idx_devices_heartbeat  (devices, partial, non-unique)
-//   - idx_api_keys_active    (device_api_keys, partial, UNIQUE)
-//   - idx_tickets_assignee   (tickets, partial, non-unique)
-//   - idx_alerts_one_firing  (alerts, partial, UNIQUE) -- the alert dedup mechanism
+//   - idx_devices_heartbeat        (devices, partial, non-unique)
+//   - idx_api_keys_active          (device_api_keys, partial, UNIQUE)
+//   - idx_tickets_assignee         (tickets, partial, non-unique)
+//   - idx_alerts_one_firing        (alerts, partial, UNIQUE) -- the alert dedup mechanism
+//   - idx_alert_rules_org_metric   (alert_rules, partial, UNIQUE) -- one org override per metric
+//   - idx_alert_rules_default_metric (alert_rules, partial, UNIQUE) -- one platform default per metric
 // These are added by hand-editing the generated migration SQL (see
 // prisma/migrations/*/migration.sql) to match localfix-schema.sql exactly.
 // Because they aren't declared here, never run `prisma migrate dev` and

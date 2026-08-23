@@ -4,11 +4,41 @@
 // natural key (slug/email/org+name) the unique constraints already use.
 import "dotenv/config";
 import * as argon2 from "argon2";
-import { PrismaClient, type DeviceCategory, type DeviceStatus, type OrgRole, type PlatformRole } from "@prisma/client";
+import {
+  PrismaClient,
+  type DeviceCategory,
+  type DeviceStatus,
+  type MetricName,
+  type OrgRole,
+  type PlatformRole,
+  type TicketPriority,
+} from "@prisma/client";
 
 const prisma = new PrismaClient();
 
 const DEMO_PASSWORD = "Password123!";
+
+interface AlertRuleDefault {
+  metric: MetricName;
+  threshold: number;
+  sustainedS: number;
+  priority: TicketPriority;
+  cooldownS: number;
+}
+
+// "Sensible" starting points for an MSP watching small-business hardware,
+// not tuned against real fleet data -- an org can always override any of
+// these per metric once alert_rules CRUD exists (Day 13).
+const DEFAULT_ALERT_RULES: AlertRuleDefault[] = [
+  { metric: "cpu_pct", threshold: 90, sustainedS: 300, priority: "high", cooldownS: 3600 },
+  { metric: "mem_pct", threshold: 90, sustainedS: 300, priority: "high", cooldownS: 3600 },
+  // Running out of disk breaks things fast and doesn't self-correct the
+  // way a CPU/memory spike often does -- shorter sustain, higher priority.
+  { metric: "disk_pct", threshold: 90, sustainedS: 60, priority: "critical", cooldownS: 3600 },
+  // Milliseconds, not percent -- 1s ping to the API is a real network
+  // problem, not noise.
+  { metric: "latency_ms", threshold: 1000, sustainedS: 120, priority: "medium", cooldownS: 3600 },
+];
 
 interface PersonSeed {
   email: string;
@@ -142,6 +172,28 @@ async function upsertDevice(organizationId: string, spec: DeviceSeed): Promise<v
   });
 }
 
+// No compound unique key exists for Prisma's own upsert() to target here
+// -- idx_alert_rules_default_metric is a partial index (organization_id
+// IS NULL), which the Prisma schema DSL can't express (see the note at
+// the top of schema.prisma). find-then-write instead.
+async function upsertDefaultAlertRule(rule: AlertRuleDefault): Promise<void> {
+  const existing = await prisma.alertRule.findFirst({
+    where: { organizationId: null, metric: rule.metric },
+  });
+  const data = {
+    threshold: rule.threshold,
+    sustainedS: rule.sustainedS,
+    priority: rule.priority,
+    cooldownS: rule.cooldownS,
+  };
+
+  if (existing) {
+    await prisma.alertRule.update({ where: { id: existing.id }, data });
+  } else {
+    await prisma.alertRule.create({ data: { organizationId: null, metric: rule.metric, ...data } });
+  }
+}
+
 async function main(): Promise<void> {
   const passwordHash = await argon2.hash(DEMO_PASSWORD, { type: argon2.argon2id });
 
@@ -149,6 +201,11 @@ async function main(): Promise<void> {
     await upsertUser(staff, staff.platformRole, passwordHash);
   }
   console.log(`Seeded platform staff: ${PLATFORM_STAFF.length} users`);
+
+  for (const rule of DEFAULT_ALERT_RULES) {
+    await upsertDefaultAlertRule(rule);
+  }
+  console.log(`Seeded platform default alert rules: ${DEFAULT_ALERT_RULES.length} metrics`);
 
   for (const orgSeed of ORGS) {
     const org = await prisma.organization.upsert({

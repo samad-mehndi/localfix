@@ -2,6 +2,7 @@ import type {
   DeviceCategory,
   DeviceStatus,
   EventType,
+  MetricName,
   OrgRole,
   PlatformRole,
   TicketPriority,
@@ -82,6 +83,17 @@ export interface AttachmentSummary {
   mimeType: string;
   sizeBytes: number;
   createdAt: string;
+}
+
+export interface ResolvedAlertRule {
+  ruleId: string;
+  metric: MetricName;
+  threshold: number;
+  sustainedS: number;
+  priority: TicketPriority;
+  cooldownS: number;
+  isEnabled: boolean;
+  isOverride: boolean;
 }
 
 export interface TicketDetail extends PublicTicket {

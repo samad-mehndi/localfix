@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AlertRulesModule } from "./alert-rules/alert-rules.module";
 import { EnvModule } from "./config/env.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { RedisModule } from "./redis/redis.module";
@@ -21,6 +22,7 @@ import { WsModule } from "./ws/ws.module";
     HealthModule,
     AuthModule,
     WsModule,
+    AlertRulesModule,
     JobsModule,
     OrganizationsModule,
     DevicesModule,

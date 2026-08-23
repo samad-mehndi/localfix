@@ -1,6 +1,6 @@
 "use client";
 
-import { Server, Ticket } from "lucide-react";
+import { BellRing, Server, Ticket } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,11 @@ export function Sidebar({ org }: { org: MyOrganization }) {
   const links = [
     { href: `/app/${org.slug}/tickets`, label: "Tickets", icon: Ticket },
     { href: `/app/${org.slug}/devices`, label: "Devices", icon: Server },
+    // Rule editor is an owner-only concern (same split as device
+    // create/edit/delete) -- employees have nothing to configure here.
+    ...(org.role === "owner"
+      ? [{ href: `/app/${org.slug}/alert-rules`, label: "Alert rules", icon: BellRing }]
+      : []),
   ];
 
   return (

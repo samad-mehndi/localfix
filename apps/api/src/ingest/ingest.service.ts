@@ -1,5 +1,9 @@
+import { InjectQueue } from "@nestjs/bullmq";
 import { Injectable } from "@nestjs/common";
 import type { Device, DeviceStatus } from "@prisma/client";
+import type { Queue } from "bullmq";
+import type { EvaluateAlertsJobData } from "../jobs/evaluate-alerts.types";
+import { QUEUE_EVALUATE_ALERTS } from "../jobs/jobs.constants";
 import { PrismaService } from "../prisma/prisma.service";
 import { RealtimeGateway } from "../ws/realtime.gateway";
 import type { HeartbeatDto } from "./dto/heartbeat.schema";
@@ -14,6 +18,7 @@ export class IngestService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeGateway,
+    @InjectQueue(QUEUE_EVALUATE_ALERTS) private readonly evaluateAlerts: Queue<EvaluateAlertsJobData>,
   ) {}
 
   async handleHeartbeat(device: Device, dto: HeartbeatDto): Promise<HeartbeatResult> {
@@ -61,6 +66,17 @@ export class IngestService {
         lastHeartbeatAt: receivedAt.toISOString(),
       });
     }
+
+    // jobId = deviceId (ARCHITECTURE.md §3.2/§6): a burst of heartbeats
+    // for the same device -- retries, a flaky agent double-sending --
+    // collapses to a single queued evaluation instead of one per
+    // heartbeat. Safe to call unconditionally, not just on a status
+    // transition: alert evaluation needs to run on every heartbeat.
+    await this.evaluateAlerts.add(
+      "evaluate",
+      { deviceId: device.id, organizationId: device.organizationId },
+      { jobId: device.id },
+    );
 
     return { status: updated.status, receivedAt };
   }

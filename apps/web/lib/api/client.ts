@@ -3,7 +3,7 @@ import { API_BASE_URL } from "./config";
 import { ApiError, type ProblemDetails } from "./errors";
 
 interface RequestOptions {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   // Skip the 401 refresh-and-retry cycle. Used for the auth endpoints
   // themselves (login/logout/refresh), where a 401 means something other

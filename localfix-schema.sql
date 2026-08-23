@@ -183,6 +183,14 @@ CREATE TABLE alert_rules (
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Resolution (§3.3, "org rules override platform defaults per metric") only
+-- makes sense if there's at most one rule per scope per metric -- enforced
+-- here, not just assumed by the app.
+CREATE UNIQUE INDEX idx_alert_rules_org_metric
+    ON alert_rules(organization_id, metric) WHERE organization_id IS NOT NULL;
+CREATE UNIQUE INDEX idx_alert_rules_default_metric
+    ON alert_rules(metric) WHERE organization_id IS NULL;
+
 CREATE TABLE alerts (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     device_id    UUID NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
