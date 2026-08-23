@@ -7,6 +7,7 @@ import { AuthModule } from "./auth/auth.module";
 import { DevicesModule } from "./devices/devices.module";
 import { IngestModule } from "./ingest/ingest.module";
 import { OrganizationsModule } from "./organizations/organizations.module";
+import { JobsModule } from "./jobs/jobs.module";
 import { S3Module } from "./storage/s3.module";
 import { TicketsModule } from "./tickets/tickets.module";
 import { WsModule } from "./ws/ws.module";
@@ -20,6 +21,7 @@ import { WsModule } from "./ws/ws.module";
     HealthModule,
     AuthModule,
     WsModule,
+    JobsModule,
     OrganizationsModule,
     DevicesModule,
     TicketsModule,
